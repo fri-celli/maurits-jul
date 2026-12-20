@@ -46,6 +46,9 @@ body.locked{overflow:hidden}
 #sweep{position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%);transform:translateX(-120%);mix-blend-mode:screen}
 #intro.show #sweep{animation:sweep 2.4s .8s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes sweep{to{transform:translateX(120%)}}
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#intro.vid #rv{display:block}#intro.vid #ibottle,#intro.vid #sweep,#intro.vid #glow{display:none}
+#snd{left:14px;right:auto;display:none}#intro.vid.show #snd{display:block}
 #igreet{position:absolute;left:0;right:0;bottom:11%;margin:0;font:400 clamp(36px,10vw,58px)/1.05 "DM Serif Display",Georgia,serif;text-shadow:0 2px 18px rgba(0,0,0,.5);opacity:0;transform:translateY(12px);transition:opacity .9s,transform .9s}
 #igreet small{display:block;margin-top:10px;font:600 16px/1.3 Inter,system-ui,sans-serif;color:var(--acc);letter-spacing:.04em}
 #igreet.on{opacity:1;transform:none}
@@ -59,7 +62,8 @@ body.locked{overflow:hidden}
     <button id="wbtn">Snurr hjulet!</button>
     <p id="wres" aria-live="polite"></p>
   </div>
-  <div id="reveal" aria-hidden="true"><div id="glow"></div><img id="ibottle" src="bottle.png" alt=""><div id="sweep"></div></div>
+  <div id="reveal" aria-hidden="true"><div id="glow"></div><img id="ibottle" src="bottle.png" alt=""><div id="sweep"></div><video id="rv" playsinline preload="auto" poster="reveal.jpg" src="reveal.mp4"></video></div>
+  <button class="ibtn" id="snd" aria-pressed="true">Lyd av</button>
   <p id="igreet">God jul, Maurits!<small>Hilsen mamma</small></p>
 </div>
 <script>
@@ -115,9 +119,21 @@ function landed(){if(ended)return;draw(W.win);res.textContent=W.res;res.classLis
   if(stage===1){stage=2;setTimeout(()=>{if(ended)return;box.classList.add('out');
       setTimeout(()=>{W=W2;rot=0;q.textContent=W.q;sub.textContent=W.sub;btn.textContent=W.btn;btn.disabled=false;res.classList.remove('on');draw(-1);box.classList.remove('out')},600)},1900)}
   else setTimeout(reveal,2200)}
-function reveal(){if(ended)return;box.classList.add('out');intro.classList.add('show');setTimeout(()=>$('igreet').classList.add('on'),1900);setTimeout(end,6000)}
-function end(){if(ended)return;ended=true;intro.classList.add('gone');document.body.classList.remove('locked');dispatchEvent(new Event('giftopen'));setTimeout(()=>intro.remove(),1000)}
-btn.onclick=spin;cv.onclick=spin;$('skip').onclick=end;
+// the reveal: the AI film of the bottle, with the greeting over its last seconds; without it, the bottle is lit up
+const rv=$('rv'),snd=$('snd');let vidOk=true,unlocked=false;
+rv.addEventListener('error',()=>{vidOk=false});
+// iPhones only allow sound if the video is started inside a tap, so it is started and paused on the first spin
+function unlock(){if(unlocked)return;unlocked=true;rv.muted=false;const p=rv.play();if(p)p.then(()=>{rv.pause();rv.currentTime=0}).catch(()=>{rv.muted=true})}
+function cssReveal(){intro.classList.remove('vid');intro.classList.add('show');setTimeout(()=>$('igreet').classList.add('on'),1900);setTimeout(end,6000)}
+function reveal(){if(ended)return;box.classList.add('out');
+  if(!vidOk||still){cssReveal();return}
+  intro.classList.add('vid','show');rv.currentTime=0;snd.textContent=rv.muted?'Lyd på':'Lyd av';
+  const go=rv.play();if(go)go.catch(()=>{rv.muted=true;snd.textContent='Lyd på';rv.play().catch(cssReveal)});
+  rv.addEventListener('timeupdate',function t(){if(rv.duration&&rv.currentTime>rv.duration-2.2){$('igreet').classList.add('on');rv.removeEventListener('timeupdate',t)}});
+  rv.addEventListener('ended',()=>setTimeout(end,2200),{once:true})}
+snd.onclick=()=>{rv.muted=!rv.muted;snd.textContent=rv.muted?'Lyd på':'Lyd av';snd.setAttribute('aria-pressed',!rv.muted)};
+function end(){if(ended)return;ended=true;try{rv.pause()}catch(e){};intro.classList.add('gone');document.body.classList.remove('locked');dispatchEvent(new Event('giftopen'));setTimeout(()=>intro.remove(),1000)}
+btn.onclick=()=>{unlock();spin()};cv.onclick=()=>{unlock();spin()};$('skip').onclick=end;
 addEventListener('resize',()=>{if(!spinning)size()});
 size();document.fonts?.ready.then(()=>{if(!spinning)draw(-1)});
 }
