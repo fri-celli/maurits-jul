@@ -103,11 +103,11 @@ function spin(){if(spinning||ended)return;spinning=true;btn.disabled=true;res.cl
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
   const n=W.items.length,a=Math.PI*2/n,TAU=Math.PI*2;
   // land inside the winning slice, a little off its middle, after several full turns
-  const off=(Math.random()*0.6-0.3)*a,want=-W.win*a+off;
+  const off=stage===1?(Math.random()*0.6-0.3)*a:-(0.43+Math.random()*0.04)*a,want=-W.win*a+off;
   const base=rot-((rot%TAU)+TAU)%TAU;const turns=still?1:(stage===1?6:7);
   const target=base+turns*TAU+(((want%TAU)+TAU)%TAU);
-  const from=rot,dur=still?900:(stage===1?5200:6200),t0=performance.now();let lastSeg=Math.floor((rot+a/2)/a);
-  (function step(now){const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,4);rot=from+(target-from)*e;
+  const from=rot,dur=still?900:(stage===1?5200:10500),t0=performance.now(),pw=stage===1?4:5.5;let lastSeg=Math.floor((rot+a/2)/a);
+  (function step(now){const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,pw);rot=from+(target-from)*e;
     const seg=Math.floor((rot+a/2)/a);if(seg!==lastSeg){lastSeg=seg;tick()}
     draw(-1);if(t<1&&!ended)requestAnimationFrame(step);else landed()})(t0)}
 function landed(){if(ended)return;draw(W.win);res.textContent=W.res;res.classList.add('on');spinning=false;
